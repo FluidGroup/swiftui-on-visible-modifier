@@ -59,6 +59,19 @@ struct ListView: View {
 }
 ```
 
+### Minimum Visible Duration
+
+Pass `minimumDuration` to trigger only after the view stays visible for that long, for example for impression logs:
+
+```swift
+Text("Item \(index)")
+  .onVisible(minimumDuration: .seconds(1)) {
+    print("Item \(index) stayed visible for 1 second")
+  }
+```
+
+Scrolling the view off screen, removing it from the window, hiding it, or covering it with an opaque view resets the duration.
+
 ### Use Cases
 
 - **Analytics Tracking**: Track when specific content becomes visible to users
@@ -72,15 +85,18 @@ The modifier uses a clever implementation with `CATiledLayer` to detect when a v
 3. The drawing callback triggers your closure on the main thread
 4. The trigger only fires once per view lifecycle
 
+With `minimumDuration`, the first draw starts the measurement. The overlay then requests a redraw every 200 ms. Core Animation draws a tiled layer only while it is visible, so a request that is not drawn by the next interval means the view is no longer visible, and the measurement starts over when the view is drawn again. No scroll view geometry is involved.
+
 ## API Reference
 
-### `onVisible(_:)`
+### `onVisible(minimumDuration:_:)`
 
 ```swift
-func onVisible(_ handler: @escaping () -> Void) -> some View
+func onVisible(minimumDuration: Duration = .zero, _ handler: @escaping () -> Void) -> some View
 ```
 
 **Parameters:**
+- `minimumDuration`: How long the view must stay visible before the handler runs. `.zero` triggers on the first draw.
 - `handler`: A closure that will be called when the view becomes visible
 
 **Returns:** A modified view that will trigger the handler when it becomes visible on screen.
